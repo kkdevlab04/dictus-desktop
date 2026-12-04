@@ -21,7 +21,8 @@ use llama_cpp_2::model::params::LlamaModelParams;
 use llama_cpp_2::model::{AddBos, LlamaChatMessage, LlamaModel};
 use llama_cpp_2::sampling::LlamaSampler;
 
-const MODEL_FILE: &str = "gemma-3-4b-it-Q4_K_M.gguf";
+/// Override with env MODEL_FILE=<gguf name> (default: gemma-3-4b).
+const DEFAULT_MODEL_FILE: &str = "gemma-3-4b-it-Q4_K_M.gguf";
 
 const STRUCTURE_RULES: &str = "Structure this transcript segment for reading. Rules:\n\
 1. Keep every point and the original order. Do not reword, summarize, or add content.\n\
@@ -142,7 +143,8 @@ fn generate(backend: &LlamaBackend, model: &LlamaModel, user_msg: &str) -> Outco
     ]);
 
     let max_tokens = 512usize;
-    let mut output = String::new();
+    // Collect raw bytes: a Korean char can be split across tokens, so decode once at the end.
+    let mut raw: Vec<u8> = Vec::new();
     let mut pos = prompt_tokens as i32;
     let mut n_generated = 0usize;
     let mut hit_cap = true;
@@ -157,7 +159,7 @@ fn generate(backend: &LlamaBackend, model: &LlamaModel, user_msg: &str) -> Outco
         let token_bytes = model
             .token_to_piece_bytes(new_token, 64, false, None)
             .unwrap();
-        output.push_str(&String::from_utf8_lossy(&token_bytes));
+        raw.extend_from_slice(&token_bytes);
         n_generated += 1;
         batch.clear();
         batch.add(new_token, pos, &[0], true).unwrap();
@@ -166,7 +168,7 @@ fn generate(backend: &LlamaBackend, model: &LlamaModel, user_msg: &str) -> Outco
     }
 
     Outcome {
-        output: output.trim().to_string(),
+        output: String::from_utf8_lossy(&raw).trim().to_string(),
         gen_tokens: n_generated,
         total_ms: started.elapsed().as_millis(),
         hit_cap,
@@ -177,12 +179,13 @@ fn main() {
     let cases = cases();
 
     let backend = LlamaBackend::init().expect("backend");
-    let path = models_dir().join(MODEL_FILE);
+    let model_file = std::env::var("MODEL_FILE").unwrap_or_else(|_| DEFAULT_MODEL_FILE.to_string());
+    let path = models_dir().join(&model_file);
     if !path.exists() {
         eprintln!("Model not found: {}", path.display());
         std::process::exit(1);
     }
-    eprintln!("Loading {} ...", MODEL_FILE);
+    eprintln!("Loading {} ...", model_file);
     let load_started = Instant::now();
     let params = LlamaModelParams::default().with_n_gpu_layers(u32::MAX);
     let model = LlamaModel::load_from_file(&backend, &path, &params).expect("load");
