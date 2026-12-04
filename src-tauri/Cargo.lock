@@ -1397,6 +1397,7 @@ dependencies = [
  "chrono",
  "clap",
  "cpal",
+ "dictus-engine",
  "enigo",
  "env_filter",
  "ferrous-opencc",
@@ -1453,6 +1454,25 @@ dependencies = [
  "whatlang",
  "windows 0.61.3",
  "winreg 0.55.0",
+]
+
+[[package]]
+name = "dictus-engine"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cpal",
+ "hound",
+ "log",
+ "natural",
+ "once_cell",
+ "opus",
+ "regex",
+ "rubato",
+ "rustfft",
+ "strsim",
+ "symphonia",
+ "vad-rs",
 ]
 
 [[package]]

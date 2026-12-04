@@ -3,7 +3,7 @@ mod app_identity;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
 mod audio_feedback;
-pub mod audio_toolkit;
+pub use dictus_engine::audio_toolkit;
 pub mod cli;
 mod clipboard;
 mod commands;
